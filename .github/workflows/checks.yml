@@ -1,5 +1,11 @@
 name: Checks
 on:
+  workflow_dispatch:
+    inputs:
+      locale:
+        description: "Locale to check, or all"
+        required: true
+        default: all
   push:
     branches: [main]
   pull_request:
@@ -15,9 +21,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id:   plan
+        env:
+          ONLY: ${{ inputs.locale || 'all' }}
         run: | 
-          MATRIX=$(node -e 'const c = JSON.parse(require("fs").readFileSync("locales.json")); console.log(JSON.stringify({ include: c.locales.flatMap(locale => c.viewports.map(viewport => ({ locale, viewport }))) }))')
-          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          MATRIX=$(node -e 'const c = JSON.parse(require("fs").readFileSync("locales.json")); const only = process.env.ONLY; const locales = only && only !== "all" ? c.locales.filter(l => l === only) : c.locales; console.log(JSON.stringify({ include: locales.flatMap(locale => c.viewports.map(viewport => ({ locale, viewport }))) }))')
       - run: echo "$MATRIX" | head -c 200
         env:
           MATRIX: ${{ steps.plan.outputs.matrix }}
