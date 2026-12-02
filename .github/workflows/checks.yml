@@ -44,9 +44,9 @@ jobs:
         with:
           script: |
             const { data } = await github.rest.actions.listJobsForWorkflowRun({ ...context.repo, run_id: context.runId, per_page: 100 });
-            const rows = data.jobs.filter(job => job.name.startsWith("check (")).map(job => `| ${job.name} | ${job.conclusion === "success" ? "pass" : "FAIL"} |`);
+            const rows = data.jobs.filter(job =>job.name.startsWith("check (")).map(job => [job.name, job.conclusion === "success" ? "pass" : "FAIL"]);
             const table = ["| Job | Result |", "|---|---|", ...rows].join("\n");
-            await core.summary.addHeading("Checks by locale and viewport").addRaw(table).write();
+            await core.summary.addHeading("Checks by locale and viewport").addTable([{data: ["Job", "Result"], header: true, }, ...rows.map(row => ({ data:row }))]).write();
     
       
     
